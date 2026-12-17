@@ -599,7 +599,7 @@ form.addEventListener('submit', e => {
 
 /* ---------- Kamerafahrt (Bildfolge, weich) ---------- */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const FRAMES = 253;
+const FRAMES = 301;
 const MOBILE = innerWidth < 768;
 const DIR = 'bilder/scroll/' + (MOBILE ? 'm' : 'd') + '/';
 if (MOBILE) $('scenePoster').src = DIR + '000.webp';
