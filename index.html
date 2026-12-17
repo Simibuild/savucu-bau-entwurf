@@ -13,8 +13,8 @@
 <meta property="og:description" content="Pflaster, Entwässerung und Erdarbeiten aus einer Hand. Familienbetrieb in 2. Generation, über 20 Jahre Erfahrung.">
 <meta property="og:image" content="bilder/garageneinfahrt-pflastern-lehrte-burgdorf.webp">
 <link rel="icon" href="bilder/favicon.png">
-<link rel="preload" as="image" href="bilder/scroll/d/000.webp" media="(min-width: 768px)">
-<link rel="preload" as="image" href="bilder/scroll/m/000.webp" media="(max-width: 767px)">
+<link rel="preload" as="image" href="bilder/rasen-hecke/d/000.webp" media="(min-width: 768px)">
+<link rel="preload" as="image" href="bilder/rasen-hecke/m/000.webp" media="(max-width: 767px)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
@@ -187,7 +187,7 @@ tailwind.config = { theme: { extend: {
 <section id="ablauf" class="relative bg-ink" aria-label="Savucu Garten- und Landschaftsbau in Lehrte">
   <div class="stage">
     <canvas id="scene" role="img" aria-label="Kamerafahrt durch einen gepflegten Garten mit Rasen, Hecke und Wohnhaus"></canvas>
-    <img id="scenePoster" src="bilder/scroll/d/000.webp" alt="" aria-hidden="true">
+    <img id="scenePoster" src="bilder/rasen-hecke/d/000.webp" alt="" aria-hidden="true">
     <div class="shade"></div>
     <div id="steps">
       <div class="step on">
@@ -599,9 +599,9 @@ form.addEventListener('submit', e => {
 
 /* ---------- Kamerafahrt (Bildfolge, weich) ---------- */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const FRAMES = 301;
+const FRAMES = 291;
 const MOBILE = innerWidth < 768;
-const DIR = 'bilder/scroll/' + (MOBILE ? 'm' : 'd') + '/';
+const DIR = 'bilder/rasen-hecke/' + (MOBILE ? 'm' : 'd') + '/';
 if (MOBILE) $('scenePoster').src = DIR + '000.webp';
 const canvas = $('scene'), ctx = canvas.getContext('2d', { alpha: false }), imgs = new Array(FRAMES);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
