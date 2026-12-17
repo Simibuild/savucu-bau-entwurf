@@ -79,8 +79,8 @@ tailwind.config = { theme: { extend: {
   #header { transition: background .35s ease, box-shadow .35s ease; }
   #header.scrolled { background: rgba(20,20,20,.94); backdrop-filter: blur(10px); box-shadow: 0 10px 30px rgba(0,0,0,.25); }
   /* Scroll-Kamerafahrt als Hero */
-  #ablauf { height: 420vh; }
-  @media (max-width: 767px) { #ablauf { height: 340vh; } }
+  #ablauf { height: 520vh; }
+  @media (max-width: 767px) { #ablauf { height: 420vh; } }
   .stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #141414; }
   #scene, #scenePoster { position: absolute; inset: 0; width: 100%; height: 100%; }
   #scenePoster { object-fit: cover; }
@@ -597,65 +597,87 @@ form.addEventListener('submit', e => {
   location.href = `mailto:info@savucu-bau.de?subject=${encodeURIComponent('Anfrage: ' + t.value)}&body=${encodeURIComponent(body)}`;
 });
 
-/* ---------- Kamerafahrt (Bildfolge) ---------- */
+/* ---------- Kamerafahrt (Bildfolge, weich) ---------- */
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const FRAMES = 151;
-const DIR = 'bilder/scroll/' + (innerWidth < 768 ? 'm' : 'd') + '/';
-if (innerWidth < 768) $('scenePoster').src = DIR + '000.webp';
-const canvas = $('scene'), ctx = canvas.getContext('2d'), imgs = new Array(FRAMES);
+const FRAMES = 253;
+const MOBILE = innerWidth < 768;
+const DIR = 'bilder/scroll/' + (MOBILE ? 'm' : 'd') + '/';
+if (MOBILE) $('scenePoster').src = DIR + '000.webp';
+const canvas = $('scene'), ctx = canvas.getContext('2d', { alpha: false }), imgs = new Array(FRAMES);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let shown = -1, want = 0;
 // Bildausschnitt auf schmalen Bildschirmen (0 links, 1 rechts)
 const FOCUS = [[0, .38], [.3, .4], [.44, .22], [.83, .3], [1, .4]];
 function focusAt(p) {
   for (let i = 1; i < FOCUS.length; i++) if (p <= FOCUS[i][0]) { const [p0, x0] = FOCUS[i - 1], [p1, x1] = FOCUS[i]; return x0 + (x1 - x0) * (p - p0) / (p1 - p0); }
   return .5;
 }
+const ok = im => im && im.complete && im.naturalWidth;
 function load(i) {
   if (imgs[i]) return imgs[i];
   const im = new Image(); im.decoding = 'async'; im.src = DIR + String(i).padStart(3, '0') + '.webp';
-  im.onload = () => { if (i === want) { shown = -1; draw(i, lastFx); } };
+  im.onload = () => { if (!im.decode) return; im.decode().catch(() => {}); schedule(); };
   return imgs[i] = im;
 }
-function ok(im) { return im && im.complete && im.naturalWidth; }
-let lastFx = .5;
-function draw(i, fx = .5) {
-  lastFx = fx;
-  let k = i; for (let d = 0; d < FRAMES; d++) { if (ok(imgs[i - d])) { k = i - d; break; } if (ok(imgs[i + d])) { k = i + d; break; } }
-  const im = imgs[k]; if (!ok(im) || k === shown) return;
+// nächstes bereits geladenes Bild in Richtung dir suchen
+function near(i, dir) { for (let d = 0; d < FRAMES; d++) { const k = i + dir * d; if (k >= 0 && k < FRAMES && ok(imgs[k])) return k; } return -1; }
+let cw = 0, ch = 0;
+function size() {
   const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-  const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-  if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-  const sc = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  cw = Math.round(r.width * dpr); ch = Math.round(r.height * dpr);
+  if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+}
+function put(im, fx, alpha) {
+  const sc = Math.max(cw / im.naturalWidth, ch / im.naturalHeight);
   const w = im.naturalWidth * sc, h = im.naturalHeight * sc;
-  ctx.drawImage(im, -(w - W) * fx, (H - h) / 2, w, h);
-  shown = k; $('scenePoster').style.display = 'none';
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(im, -(w - cw) * fx, (ch - h) / 2, w, h);
+}
+// Zwischenbild: aktuelles Bild plus nächstes mit Überblendung nach Nachkommaanteil
+function draw(pos, fx) {
+  const i = Math.floor(pos), a = pos - i;
+  let k0 = ok(imgs[i]) ? i : near(i, -1); if (k0 < 0) k0 = near(i, 1);
+  if (k0 < 0) return;
+  put(imgs[k0], fx, 1);
+  if (a > .01 && i + 1 < FRAMES && ok(imgs[i + 1]) && k0 === i) put(imgs[i + 1], fx, a);
+  ctx.globalAlpha = 1;
+  $('scenePoster').style.display = 'none';
 }
 (function preload() {
   const order = [];
-  for (let i = 0; i < FRAMES; i += 8) order.push(i);
-  for (let i = 0; i < FRAMES; i++) if (i % 8) order.push(i);
+  for (let i = 0; i < FRAMES; i += 6) order.push(i);
+  for (let i = 0; i < FRAMES; i++) if (i % 6) order.push(i);
   let n = 0; const next = () => { if (n >= order.length) return; const im = load(order[n++]); ok(im) ? next() : (im.addEventListener('load', next, { once: true }), im.addEventListener('error', next, { once: true })); };
-  for (let t = 0; t < 4; t++) next();
+  for (let t = 0; t < 6; t++) next();
 })();
-/* ---------- Scroll-Steuerung ---------- */
+
+/* ---------- Scroll-Steuerung mit Glättung ---------- */
 const sec = $('ablauf'), steps = [...document.querySelectorAll('#steps .step')], dots = [...document.querySelectorAll('#dots i')];
 const STARTS = [0, .3, .62];
-let cur = 0, ticking = false;
-function onScroll() {
-  ticking = false;
-  header.classList.toggle('scrolled', scrollY > 30);
+let cur = 0, target = 0, smooth = 0, last = 0, raf = 0;
+function targetP() {
+  if (reduce) return 0;
   const r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
-  const p = reduce ? 0 : clamp(-r.top / total);
-  want = Math.round(p * (FRAMES - 1)); load(want); shown = -1; draw(want, innerWidth < 768 ? focusAt(p) : .5);
-  $('sceneBar').style.width = (p * 100) + '%';
-  $('hint').style.opacity = p > .04 ? 0 : .85;
-  let i = 0; STARTS.forEach((s, k) => { if (p >= s) i = k; });
-  if (i !== cur) { cur = i; steps.forEach((s, k) => s.classList.toggle('on', k === i)); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }
+  return clamp(-r.top / total);
 }
-addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
-addEventListener('resize', () => { shown = -1; onScroll(); });
-onScroll();
+function frame(t) {
+  raf = 0;
+  const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
+  // framerate-unabhängiges Nachlaufen: Bild folgt dem Scrollen weich statt zu springen
+  smooth += (target - smooth) * (1 - Math.exp(-dt * 9));
+  if (Math.abs(target - smooth) < .00008) smooth = target;
+  const pos = smooth * (FRAMES - 1);
+  load(Math.round(pos)); load(Math.min(FRAMES - 1, Math.floor(pos) + 1));
+  draw(pos, MOBILE ? focusAt(smooth) : .5);
+  $('sceneBar').style.width = (smooth * 100) + '%';
+  $('hint').style.opacity = smooth > .04 ? 0 : .85;
+  let i = 0; STARTS.forEach((s, k) => { if (smooth >= s) i = k; });
+  if (i !== cur) { cur = i; steps.forEach((s, k) => s.classList.toggle('on', k === i)); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }
+  if (smooth !== target) schedule();
+}
+function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
+addEventListener('scroll', () => { header.classList.toggle('scrolled', scrollY > 30); target = targetP(); schedule(); }, { passive: true });
+addEventListener('resize', () => { size(); target = targetP(); schedule(); });
+size(); header.classList.toggle('scrolled', scrollY > 30); target = smooth = targetP(); schedule();
 </script>
 </body>
 </html>
